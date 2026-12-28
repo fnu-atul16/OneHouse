@@ -25,7 +25,7 @@ public class SettlementService {
 
         BigDecimal totalNetBalance = BigDecimal.ZERO;
 
-        for(MemberBalance balance : memberBalanceList){
+         for(MemberBalance balance : memberBalanceList){
 
             if(balance == null){
                 throw new IllegalArgumentException("object is null");

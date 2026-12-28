@@ -12,7 +12,7 @@ public class Settlement {
         }
 
         if(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0){
-            throw new IllegalArgumentException("Amount must be greater than zero and cannot be null.");
+            throw new IllegalArgumentException("Amount must be greater than zero and cannot be null."   );
         }
         if(fromMemberId.equals(toMemberId)){
             throw new IllegalArgumentException("fromMemberId and toMemberId cannot be the same");
