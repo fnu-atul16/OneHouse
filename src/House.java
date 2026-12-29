@@ -10,13 +10,21 @@ public class House {
     private String houseName;
     private BigDecimal monthlyRent;
     private HashMap<String,HouseMember> membersList;
+    private SettlementMode settlementMode;
+    private String adminId;
 
     // constructor
-    public House(String houseName, BigDecimal monthlyRent){
+    public House(String houseName, BigDecimal monthlyRent, SettlementMode settlementMode, HouseMember admin){
         this.houseId = UUID.randomUUID().toString();
         this.houseName = houseName;
         setMonthlyRent(monthlyRent);
         this.membersList = new HashMap<>();
+        setSettlementMode(settlementMode);
+        if(admin == null){
+            throw new IllegalArgumentException("Admin ID cannot be null");
+        }
+        addMember(admin);
+        this.adminId = admin.getMemberId();
 
     }
 
@@ -24,9 +32,17 @@ public class House {
     public String getHouseId(){return houseId;}
     public  String getHouseName(){return houseName;}
     public BigDecimal getMonthlyRent(){return monthlyRent;}
+    public SettlementMode getSettlementMode(){return settlementMode;}
+    public String getAdminId(){return adminId;}
 
     //setters
     public void setHouseName(String houseName){this.houseName = houseName;}
+    public void setSettlementMode(SettlementMode settlementMode){
+        if(settlementMode == null){
+            throw new IllegalArgumentException("settlementMode cannot be null");
+        }
+        this.settlementMode = settlementMode;
+    }
 
     // setMonthlyRent sets the rent
     public void setMonthlyRent(BigDecimal monthlyRent)
@@ -72,6 +88,9 @@ public class House {
 
     public void removeMember(HouseMember member){
         if(member!=null){
+            if(member.getMemberId().equals(adminId)){
+                throw new IllegalArgumentException("Cant remove admin");
+            }
             if(membersList.containsKey(member.getMemberId())){
                 membersList.remove(member.getMemberId());
             }
@@ -96,6 +115,22 @@ public class House {
         else{
             throw new IllegalArgumentException("not valid");
         }
+    }
+
+    public void transferAdmin(String memberId){
+        if(memberId==null || (memberId.isBlank())){
+            throw new IllegalArgumentException("Member id cant be null or blank");
+        }
+
+        if(memberId.equals(adminId)){
+            throw new IllegalArgumentException("member id and admin id should be different");
+        }
+
+        if(!membersList.containsKey(memberId)){
+            throw new IllegalArgumentException("Not found");
+        }
+
+        adminId = memberId;
     }
 
 

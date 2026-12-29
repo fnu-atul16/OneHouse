@@ -1,89 +1,474 @@
 import java.math.BigDecimal;
 
 public class HouseTest {
-    static void main(String[] args) {
-        // 1. Create House
-        House house = new House(
+
+    private static int passed = 0;
+    private static int failed = 0;
+
+    public static void main(String[] args) {
+
+        // HOUSE CREATION TESTS
+
+        runTest("House creation", () -> {
+            House house = createHouse();
+
+            assertEquals("Queens House", house.getHouseName());
+            assertAmount("2400", house.getMonthlyRent());
+
+            if (house.getHouseId() == null ||
+                    house.getHouseId().isBlank()) {
+                throw new AssertionError("Invalid house ID");
+            }
+        });
+
+        runTest("Creator becomes admin", () -> {
+            HouseMember admin = createMember("Atul");
+            House house = createHouse(admin);
+
+            assertEquals(admin.getMemberId(), house.getAdminId());
+        });
+
+        runTest("Admin automatically added as member", () -> {
+            HouseMember admin = createMember("Atul");
+            House house = createHouse(admin);
+
+            assertEquals(1, house.getMemberCount());
+            assertEquals(admin, house.findMember(admin.getMemberId()));
+        });
+
+        runTest("Null admin rejected", () ->
+                expectException(() -> createHouse(null)));
+
+
+        // SETTLEMENT MODE TESTS
+
+        runTest("Centralized settlement mode", () -> {
+            House house = createHouse();
+
+            assertEquals(
+                    SettlementMode.CENTRALIZED,
+                    house.getSettlementMode()
+            );
+        });
+
+        runTest("Peer-to-peer settlement mode", () -> {
+            House house = new House(
+                    "Queens House",
+                    new BigDecimal("2400"),
+                    SettlementMode.PEER_TO_PEER,
+                    createMember("Atul")
+            );
+
+            assertEquals(
+                    SettlementMode.PEER_TO_PEER,
+                    house.getSettlementMode()
+            );
+        });
+
+        runTest("Change settlement mode", () -> {
+            House house = createHouse();
+
+            house.setSettlementMode(SettlementMode.PEER_TO_PEER);
+
+            assertEquals(
+                    SettlementMode.PEER_TO_PEER,
+                    house.getSettlementMode()
+            );
+        });
+
+        runTest("Null settlement mode in constructor", () ->
+                expectException(() -> new House(
+                        "Queens House",
+                        new BigDecimal("2400"),
+                        null,
+                        createMember("Atul")
+                )));
+
+        runTest("Null settlement mode in setter", () -> {
+            House house = createHouse();
+
+            expectException(() -> house.setSettlementMode(null));
+
+            assertEquals(
+                    SettlementMode.CENTRALIZED,
+                    house.getSettlementMode()
+            );
+        });
+
+
+        // MEMBER MANAGEMENT TESTS
+
+        runTest("Add members", () -> {
+            House house = createHouse();
+
+            house.addMember(createMember("Rahul"));
+            house.addMember(createMember("Aman"));
+
+            assertEquals(3, house.getMemberCount());
+        });
+
+        runTest("Find member", () -> {
+            House house = createHouse();
+            HouseMember rahul = createMember("Rahul");
+
+            house.addMember(rahul);
+
+            assertEquals(
+                    rahul,
+                    house.findMember(rahul.getMemberId())
+            );
+        });
+
+        runTest("Remove regular member", () -> {
+            House house = createHouse();
+            HouseMember rahul = createMember("Rahul");
+
+            house.addMember(rahul);
+            house.removeMember(rahul);
+
+            assertEquals(1, house.getMemberCount());
+
+            expectException(() ->
+                    house.findMember(rahul.getMemberId()));
+        });
+
+        runTest("Duplicate member rejected", () -> {
+            House house = createHouse();
+            HouseMember rahul = createMember("Rahul");
+
+            house.addMember(rahul);
+
+            expectException(() -> house.addMember(rahul));
+
+            assertEquals(2, house.getMemberCount());
+        });
+
+        runTest("Duplicate admin rejected", () -> {
+            HouseMember admin = createMember("Atul");
+            House house = createHouse(admin);
+
+            expectException(() -> house.addMember(admin));
+
+            assertEquals(1, house.getMemberCount());
+        });
+
+        runTest("Null member rejected", () -> {
+            House house = createHouse();
+
+            expectException(() -> house.addMember(null));
+        });
+
+        runTest("Unknown member ID rejected", () -> {
+            House house = createHouse();
+
+            expectException(() ->
+                    house.findMember("invalid-id"));
+        });
+
+        runTest("Null member ID rejected", () -> {
+            House house = createHouse();
+
+            expectException(() -> house.findMember(null));
+        });
+
+        runTest("Blank member ID rejected", () -> {
+            House house = createHouse();
+
+            expectException(() -> house.findMember("   "));
+        });
+
+        runTest("Remove unknown member rejected", () -> {
+            House house = createHouse();
+
+            expectException(() ->
+                    house.removeMember(createMember("Unknown")));
+        });
+
+        runTest("Remove null member rejected", () -> {
+            House house = createHouse();
+
+            expectException(() -> house.removeMember(null));
+        });
+
+
+        // ADMIN MANAGEMENT TESTS
+
+        runTest("Cannot remove current admin", () -> {
+            HouseMember admin = createMember("Atul");
+            House house = createHouse(admin);
+
+            expectException(() -> house.removeMember(admin));
+
+            assertEquals(1, house.getMemberCount());
+            assertEquals(admin.getMemberId(), house.getAdminId());
+        });
+
+        runTest("Successful admin transfer", () -> {
+            House house = createHouse();
+            HouseMember rahul = createMember("Rahul");
+
+            house.addMember(rahul);
+            house.transferAdmin(rahul.getMemberId());
+
+            assertEquals(rahul.getMemberId(), house.getAdminId());
+        });
+
+        runTest("Transfer preserves all members", () -> {
+            HouseMember atul = createMember("Atul");
+            HouseMember rahul = createMember("Rahul");
+
+            House house = createHouse(atul);
+            house.addMember(rahul);
+
+            house.transferAdmin(rahul.getMemberId());
+
+            assertEquals(2, house.getMemberCount());
+            assertEquals(atul, house.findMember(atul.getMemberId()));
+            assertEquals(rahul, house.findMember(rahul.getMemberId()));
+        });
+
+        runTest("Old admin can be removed after transfer", () -> {
+            HouseMember atul = createMember("Atul");
+            HouseMember rahul = createMember("Rahul");
+
+            House house = createHouse(atul);
+            house.addMember(rahul);
+
+            house.transferAdmin(rahul.getMemberId());
+            house.removeMember(atul);
+
+            assertEquals(1, house.getMemberCount());
+            assertEquals(rahul.getMemberId(), house.getAdminId());
+        });
+
+        runTest("New admin cannot be removed", () -> {
+            House house = createHouse();
+            HouseMember rahul = createMember("Rahul");
+
+            house.addMember(rahul);
+            house.transferAdmin(rahul.getMemberId());
+
+            expectException(() -> house.removeMember(rahul));
+
+            assertEquals(2, house.getMemberCount());
+        });
+
+        runTest("Transfer to null ID rejected", () -> {
+            House house = createHouse();
+            String originalAdmin = house.getAdminId();
+
+            expectException(() -> house.transferAdmin(null));
+
+            assertEquals(originalAdmin, house.getAdminId());
+        });
+
+        runTest("Transfer to empty ID rejected", () -> {
+            House house = createHouse();
+            String originalAdmin = house.getAdminId();
+
+            expectException(() -> house.transferAdmin(""));
+
+            assertEquals(originalAdmin, house.getAdminId());
+        });
+
+        runTest("Transfer to blank ID rejected", () -> {
+            House house = createHouse();
+            String originalAdmin = house.getAdminId();
+
+            expectException(() -> house.transferAdmin("   "));
+
+            assertEquals(originalAdmin, house.getAdminId());
+        });
+
+        runTest("Transfer to current admin rejected", () -> {
+            House house = createHouse();
+            String originalAdmin = house.getAdminId();
+
+            expectException(() ->
+                    house.transferAdmin(originalAdmin));
+
+            assertEquals(originalAdmin, house.getAdminId());
+        });
+
+        runTest("Transfer to unknown member rejected", () -> {
+            House house = createHouse();
+            String originalAdmin = house.getAdminId();
+
+            expectException(() ->
+                    house.transferAdmin("unknown-id"));
+
+            assertEquals(originalAdmin, house.getAdminId());
+        });
+
+        runTest("Transfer to removed member rejected", () -> {
+            House house = createHouse();
+            HouseMember rahul = createMember("Rahul");
+
+            house.addMember(rahul);
+            house.removeMember(rahul);
+
+            String originalAdmin = house.getAdminId();
+
+            expectException(() ->
+                    house.transferAdmin(rahul.getMemberId()));
+
+            assertEquals(originalAdmin, house.getAdminId());
+        });
+
+        runTest("Multiple admin transfers", () -> {
+            House house = createHouse();
+
+            HouseMember rahul = createMember("Rahul");
+            HouseMember aman = createMember("Aman");
+
+            house.addMember(rahul);
+            house.addMember(aman);
+
+            house.transferAdmin(rahul.getMemberId());
+            house.transferAdmin(aman.getMemberId());
+
+            assertEquals(aman.getMemberId(), house.getAdminId());
+            assertEquals(3, house.getMemberCount());
+        });
+
+
+        // RENT MANAGEMENT TESTS
+
+        runTest("Update monthly rent", () -> {
+            House house = createHouse();
+
+            house.setMonthlyRent(new BigDecimal("3000"));
+
+            assertAmount("3000", house.getMonthlyRent());
+        });
+
+        runTest("Negative rent rejected", () -> {
+            House house = createHouse();
+
+            expectException(() ->
+                    house.setMonthlyRent(new BigDecimal("-500")));
+
+            assertAmount("2400", house.getMonthlyRent());
+        });
+
+        runTest("Zero rent rejected", () -> {
+            House house = createHouse();
+
+            expectException(() ->
+                    house.setMonthlyRent(BigDecimal.ZERO));
+
+            assertAmount("2400", house.getMonthlyRent());
+        });
+
+        runTest("Null rent rejected", () -> {
+            House house = createHouse();
+
+            expectException(() -> house.setMonthlyRent(null));
+
+            assertAmount("2400", house.getMonthlyRent());
+        });
+
+        runTest("Invalid constructor rent rejected", () ->
+                expectException(() -> new House(
+                        "Queens House",
+                        new BigDecimal("-100"),
+                        SettlementMode.CENTRALIZED,
+                        createMember("Atul")
+                )));
+
+        runTest("Decimal rent accepted", () -> {
+            House house = createHouse();
+
+            house.setMonthlyRent(new BigDecimal("2400.50"));
+
+            assertAmount("2400.50", house.getMonthlyRent());
+        });
+
+        runTest("Update house name", () -> {
+            House house = createHouse();
+
+            house.setHouseName("Brooklyn House");
+
+            assertEquals("Brooklyn House", house.getHouseName());
+        });
+
+
+        // FINAL SUMMARY
+
+        System.out.println("\n========== TEST SUMMARY ==========");
+        System.out.println("Total tests: " + (passed + failed));
+        System.out.println("Passed: " + passed);
+        System.out.println("Failed: " + failed);
+    }
+
+
+    // HELPER METHODS
+
+    private static House createHouse() {
+        return createHouse(createMember("Atul"));
+    }
+
+    private static House createHouse(HouseMember admin) {
+        return new House(
                 "Queens House",
-                new BigDecimal("2400")
+                new BigDecimal("2400"),
+                SettlementMode.CENTRALIZED,
+                admin
         );
-
-        System.out.println("House: " + house.getHouseName());
-        System.out.println("Rent: $" + house.getMonthlyRent());
-        System.out.println("House ID: " + house.getHouseId());
-
-        // 2. Create Members
-        HouseMember atul = new HouseMember(
-                "Atul", "atul@gmail.com",
-                "1234567890", "2003-09-16"
-        );
-
-        HouseMember rahul = new HouseMember(
-                "Rahul", "rahul@gmail.com",
-                "2345678901", "2002-05-12"
-        );
-
-        HouseMember aman = new HouseMember(
-                "Aman", "aman@gmail.com",
-                "3456789012", "2001-08-20"
-        );
-
-        // 3. Add Members
-        house.addMember(atul);
-        house.addMember(rahul);
-        house.addMember(aman);
-
-        System.out.println("\nTotal members: "
-                + house.getMemberCount());
-
-        // 4. Find Member
-        HouseMember found = house.findMember(
-                rahul.getMemberId()
-        );
-
-        System.out.println("Found member: "
-                + found.getMemberName());
-
-        // 5. Remove Member
-        house.removeMember(aman);
-
-        System.out.println("Members after removal: "
-                + house.getMemberCount());
-
-        // 6. Test Duplicate Member
-        try {
-            house.addMember(atul);
-            System.out.println("FAIL: Duplicate accepted");
-        } catch (IllegalArgumentException e) {
-            System.out.println("PASS: " + e.getMessage());
-        }
-
-        // 7. Test Invalid Member ID
-        try {
-            house.findMember("invalid-id");
-            System.out.println("FAIL: Invalid ID accepted");
-        } catch (IllegalArgumentException e) {
-            System.out.println("PASS: " + e.getMessage());
-        }
-
-        // 8. Test Null Member
-        try {
-            house.addMember(null);
-            System.out.println("FAIL: Null member accepted");
-        } catch (IllegalArgumentException e) {
-            System.out.println("PASS: " + e.getMessage());
-        }
-
-        // 9. Test Invalid Rent
-        try {
-            house.setMonthlyRent(new BigDecimal("-500"));
-            System.out.println("FAIL: Negative rent accepted");
-        } catch (IllegalArgumentException e) {
-            System.out.println("PASS: " + e.getMessage());
-        }
-
-        System.out.println("\nFinal rent: $"
-                + house.getMonthlyRent());
-    }
     }
 
+    private static HouseMember createMember(String name) {
+        return new HouseMember(
+                name,
+                name.toLowerCase() + "@example.com",
+                "1234567890",
+                "2003-09-16"
+        );
+    }
+
+    private static void assertEquals(Object expected, Object actual) {
+        if (!java.util.Objects.equals(expected, actual)) {
+            throw new AssertionError(
+                    "Expected: " + expected +
+                            ", Actual: " + actual
+            );
+        }
+    }
+
+    private static void assertAmount(
+            String expected, BigDecimal actual) {
+
+        if (new BigDecimal(expected).compareTo(actual) != 0) {
+            throw new AssertionError(
+                    "Expected amount: " + expected +
+                            ", Actual: " + actual
+            );
+        }
+    }
+
+    private static void expectException(Runnable action) {
+        try {
+            action.run();
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+
+        throw new AssertionError(
+                "Expected IllegalArgumentException"
+        );
+    }
+
+    private static void runTest(String name, Runnable test) {
+        try {
+            test.run();
+            passed++;
+            System.out.println("PASS: " + name);
+
+        } catch (Exception | AssertionError e) {
+            failed++;
+            System.out.println(
+                    "FAIL: " + name + " - " + e.getMessage()
+            );
+        }
+    }
+}
