@@ -1,7 +1,5 @@
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.UUID;
 
 public class House {
@@ -11,15 +9,18 @@ public class House {
     private BigDecimal monthlyRent;
     private HashMap<String,HouseMember> membersList;
     private SettlementMode settlementMode;
+    private RentPaymentMode rentPaymentMode;
     private String adminId;
 
     // constructor
-    public House(String houseName, BigDecimal monthlyRent, SettlementMode settlementMode, HouseMember admin){
+    public House(String houseName, BigDecimal monthlyRent, SettlementMode settlementMode, HouseMember admin, RentPaymentMode rentPaymentMode) {
         this.houseId = UUID.randomUUID().toString();
         this.houseName = houseName;
         setMonthlyRent(monthlyRent);
         this.membersList = new HashMap<>();
         setSettlementMode(settlementMode);
+        setRentPaymentMode(rentPaymentMode);
+
         if(admin == null){
             throw new IllegalArgumentException("Admin ID cannot be null");
         }
@@ -34,6 +35,7 @@ public class House {
     public BigDecimal getMonthlyRent(){return monthlyRent;}
     public SettlementMode getSettlementMode(){return settlementMode;}
     public String getAdminId(){return adminId;}
+    public RentPaymentMode getRentPaymentMode(){return rentPaymentMode;}
 
     //setters
     public void setHouseName(String houseName){this.houseName = houseName;}
@@ -41,8 +43,24 @@ public class House {
         if(settlementMode == null){
             throw new IllegalArgumentException("settlementMode cannot be null");
         }
+
         this.settlementMode = settlementMode;
+        if(settlementMode==SettlementMode.CENTRALIZED){
+        setRentPaymentMode(RentPaymentMode.ADMIN);
+        }
     }
+
+    public void setRentPaymentMode(RentPaymentMode rentPaymentMode){
+        if(rentPaymentMode == null){
+            throw new IllegalArgumentException("rentPaymentMode cannot be null");
+        }
+        if(settlementMode==(SettlementMode.CENTRALIZED) && rentPaymentMode ==(RentPaymentMode.LANDLORD)){
+            throw new IllegalArgumentException(" CENTRALIZED settlement mode cannot choose rent payment mode LANDLORD");
+        }
+        this.rentPaymentMode = rentPaymentMode;
+
+    }
+
 
     // setMonthlyRent sets the rent
     public void setMonthlyRent(BigDecimal monthlyRent)

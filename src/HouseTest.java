@@ -56,8 +56,8 @@ public class HouseTest {
                     "Queens House",
                     new BigDecimal("2400"),
                     SettlementMode.PEER_TO_PEER,
-                    createMember("Atul")
-            );
+                    createMember("Atul"),
+                    RentPaymentMode.ADMIN);
 
             assertEquals(
                     SettlementMode.PEER_TO_PEER,
@@ -81,8 +81,8 @@ public class HouseTest {
                         "Queens House",
                         new BigDecimal("2400"),
                         null,
-                        createMember("Atul")
-                )));
+                        createMember("Atul"),
+                        RentPaymentMode.ADMIN)));
 
         runTest("Null settlement mode in setter", () -> {
             House house = createHouse();
@@ -373,8 +373,8 @@ public class HouseTest {
                         "Queens House",
                         new BigDecimal("-100"),
                         SettlementMode.CENTRALIZED,
-                        createMember("Atul")
-                )));
+                        createMember("Atul"),
+                        RentPaymentMode.ADMIN)));
 
         runTest("Decimal rent accepted", () -> {
             House house = createHouse();
@@ -391,6 +391,144 @@ public class HouseTest {
 
             assertEquals("Brooklyn House", house.getHouseName());
         });
+
+
+        // RENT PAYMENT MODE TESTS
+
+        runTest("Centralized with ADMIN rent mode", () -> {
+            House house = createHouse();
+
+            assertEquals(SettlementMode.CENTRALIZED,
+                    house.getSettlementMode());
+
+            assertEquals(RentPaymentMode.ADMIN,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Centralized with LANDLORD rejected", () -> {
+            expectException(() -> new House(
+                    "Queens House",
+                    new BigDecimal("2400"),
+                    SettlementMode.CENTRALIZED,
+                    createMember("Atul"),
+                    RentPaymentMode.LANDLORD
+            ));
+        });
+
+        runTest("Peer-to-peer with ADMIN rent mode", () -> {
+            House house = new House(
+                    "Queens House",
+                    new BigDecimal("2400"),
+                    SettlementMode.PEER_TO_PEER,
+                    createMember("Atul"),
+                    RentPaymentMode.ADMIN
+            );
+
+            assertEquals(RentPaymentMode.ADMIN,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Peer-to-peer with LANDLORD rent mode", () -> {
+            House house = new House(
+                    "Queens House",
+                    new BigDecimal("2400"),
+                    SettlementMode.PEER_TO_PEER,
+                    createMember("Atul"),
+                    RentPaymentMode.LANDLORD
+            );
+
+            assertEquals(RentPaymentMode.LANDLORD,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Null rent mode in constructor rejected", () -> {
+            expectException(() -> new House(
+                    "Queens House",
+                    new BigDecimal("2400"),
+                    SettlementMode.PEER_TO_PEER,
+                    createMember("Atul"),
+                    null
+            ));
+        });
+
+        runTest("Null rent mode in setter rejected", () -> {
+            House house = createHouse();
+
+            expectException(() ->
+                    house.setRentPaymentMode(null));
+
+            assertEquals(RentPaymentMode.ADMIN,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Centralized cannot change rent mode to LANDLORD", () -> {
+            House house = createHouse();
+
+            expectException(() ->
+                    house.setRentPaymentMode(RentPaymentMode.LANDLORD));
+        });
+
+        runTest("Peer-to-peer ADMIN to LANDLORD", () -> {
+            House house = createHouse();
+
+            house.setSettlementMode(SettlementMode.PEER_TO_PEER);
+            house.setRentPaymentMode(RentPaymentMode.LANDLORD);
+
+            assertEquals(RentPaymentMode.LANDLORD,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Peer-to-peer LANDLORD to ADMIN", () -> {
+            House house = createHouse();
+
+            house.setSettlementMode(SettlementMode.PEER_TO_PEER);
+            house.setRentPaymentMode(RentPaymentMode.LANDLORD);
+            house.setRentPaymentMode(RentPaymentMode.ADMIN);
+
+            assertEquals(RentPaymentMode.ADMIN,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Switching to centralized automatically sets ADMIN", () -> {
+            House house = createHouse();
+
+            house.setSettlementMode(SettlementMode.PEER_TO_PEER);
+            house.setRentPaymentMode(RentPaymentMode.LANDLORD);
+
+            house.setSettlementMode(SettlementMode.CENTRALIZED);
+
+            assertEquals(SettlementMode.CENTRALIZED,
+                    house.getSettlementMode());
+
+            assertEquals(RentPaymentMode.ADMIN,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Switching to peer-to-peer preserves ADMIN rent mode", () -> {
+            House house = createHouse();
+
+            house.setSettlementMode(SettlementMode.PEER_TO_PEER);
+
+            assertEquals(SettlementMode.PEER_TO_PEER,
+                    house.getSettlementMode());
+
+            assertEquals(RentPaymentMode.ADMIN,
+                    house.getRentPaymentMode());
+        });
+
+        runTest("Rejected setter preserves existing configuration", () -> {
+            House house = createHouse();
+
+            expectException(() ->
+                    house.setRentPaymentMode(RentPaymentMode.LANDLORD));
+
+            assertEquals(SettlementMode.CENTRALIZED,
+                    house.getSettlementMode());
+
+            assertEquals(RentPaymentMode.ADMIN,
+                    house.getRentPaymentMode());
+        });
+
 
 
         // FINAL SUMMARY
@@ -413,8 +551,8 @@ public class HouseTest {
                 "Queens House",
                 new BigDecimal("2400"),
                 SettlementMode.CENTRALIZED,
-                admin
-        );
+                admin,
+                RentPaymentMode.ADMIN);
     }
 
     private static HouseMember createMember(String name) {

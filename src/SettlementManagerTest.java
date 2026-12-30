@@ -298,8 +298,8 @@ public class SettlementManagerTest {
                 "Queens House",
                 new BigDecimal("2400"),
                 mode,
-                admin
-        );
+                admin,
+                RentPaymentMode.ADMIN);
 
         HouseMember rahul = new HouseMember(
                 "Rahul",
