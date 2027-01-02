@@ -1,5 +1,6 @@
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
 
 public class House {
@@ -133,6 +134,9 @@ public class House {
         else{
             throw new IllegalArgumentException("not valid");
         }
+    }
+    public List<String> getMemberIds() {
+        return List.copyOf(membersList.keySet());
     }
 
     public void transferAdmin(String memberId){
